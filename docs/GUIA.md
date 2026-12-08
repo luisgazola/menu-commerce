@@ -1,4 +1,4 @@
-# MenuCommerce v0.6.0
+# Guia completo do MenuCommerce
 
 MenuCommerce é uma plataforma de cardápio online com catálogo, personalização de produtos, carrinho, checkout, pedidos, cupons, promoções e compartilhamento manual pelo WhatsApp.
 
