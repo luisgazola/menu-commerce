@@ -1,262 +1,94 @@
-# MenuCommerce v0.6.0
+<p align="right">
+  <strong>Português</strong> · <a href="README.en-US.md">English</a>
+</p>
 
-MenuCommerce é uma plataforma de cardápio online com catálogo, personalização de produtos, carrinho, checkout, pedidos, cupons, promoções e compartilhamento manual pelo WhatsApp.
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=ts,nextjs,react,nestjs,prisma,postgres,redis,docker,pnpm" alt="TypeScript, Next.js, React, NestJS, Prisma, PostgreSQL, Redis, Docker e pnpm" />
+</p>
 
-A aplicação utiliza um monorepo TypeScript com Next.js no Frontend, NestJS na API, Prisma e PostgreSQL como persistência autoritativa.
+<h1 align="center">MenuCommerce</h1>
 
-## Estado da versão
+<p align="center">
+  Plataforma de cardápio online com catálogo, personalização de produtos, carrinho, checkout, pedidos, cupons, promoções e envio manual do pedido pelo WhatsApp. É um monorepo TypeScript com Next.js no frontend e NestJS na API, usando Prisma e PostgreSQL como fonte autoritativa: a API recalcula produtos, opções, descontos e total antes de criar cada pedido, e o painel administrativo é isolado por empresa via JWT.
+</p>
 
-A `v0.6.0` inclui o fluxo funcional completo desde a publicação do catálogo até a operação do pedido:
+<p align="center">
+  <img alt="Versão" src="https://img.shields.io/github/package-json/v/luisgazola/menu-commerce?style=flat-square&label=vers%C3%A3o&color=2563eb">
+  <a href="LICENSE"><img alt="Licença MIT" src="https://img.shields.io/badge/licen%C3%A7a-MIT-16a34a?style=flat-square"></a>
+  <img alt="Next.js 15" src="https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=nextdotjs&logoColor=white">
+  <img alt="NestJS 11" src="https://img.shields.io/badge/NestJS-11-E0234E?style=flat-square&logo=nestjs&logoColor=white">
+  <img alt="Prisma 6" src="https://img.shields.io/badge/Prisma-6-2D3748?style=flat-square&logo=prisma&logoColor=white">
+  <img alt="PostgreSQL 16" src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white">
+</p>
 
-1. o cliente acessa o cardápio público;
-2. personaliza produtos e monta o carrinho;
-3. informa seus dados e escolhe entrega ou retirada;
-4. aplica um cupom quando disponível;
-5. a API consulta novamente produtos e opções e recalcula todos os valores;
-6. o pedido é persistido no PostgreSQL;
-7. o cliente acompanha o status usando número do pedido e telefone;
-8. a equipe administra pedidos, promoções e WhatsApp;
-9. o cliente pode abrir uma mensagem pronta no WhatsApp do estabelecimento.
+<p align="center">
+  <a href="#-começando">Começando</a> ·
+  <a href="#️-executando-os-testes">Testes</a> ·
+  <a href="#-implantação">Implantação</a> ·
+  <a href="#️-construído-com">Construído com</a> ·
+  <a href="#️-colaborando">Colaborando</a> ·
+  <a href="#-licença">Licença</a>
+</p>
 
-## Funcionalidades atuais
+## 🚀 Começando
 
-### Catálogo e produtos
+Essas instruções permitirão que você obtenha uma cópia do projeto em operação na sua máquina local para fins de desenvolvimento e teste.
 
-- Categorias e produtos por loja.
-- Preço normal e promocional.
-- Produtos em destaque.
-- Imagens externas.
-- Tempo de preparo.
-- Pesquisa por nome e descrição.
-- Grupos de opções simples ou múltiplas.
-- Adicionais com impacto no preço.
-- Desativação lógica de registros.
+Consulte **[Implantação](#-implantação)** para saber como implantar o projeto. O guia detalhado (regras de negócio, endpoints, variáveis do WhatsApp, migrations e backups) está em [`docs/GUIA.md`](docs/GUIA.md).
 
-### Carrinho
+### 📋 Pré-requisitos
 
-- Carrinho lateral responsivo.
-- Quantidade e observações por item.
-- Validação de grupos obrigatórios.
-- Limites mínimo e máximo de seleção.
-- Mesclagem de itens com configuração idêntica.
-- Persistência local no navegador.
-- Subtotal em tempo real.
-
-O subtotal exibido no navegador é apenas informativo. A API recalcula produtos, opções, descontos, entrega e total antes de criar o pedido.
-
-### Checkout e pedidos
-
-- Identificação do cliente.
-- Entrega ou retirada.
-- Endereço de entrega.
-- Pedido persistido no PostgreSQL.
-- Itens e valores congelados no momento da compra.
-- Numeração diária do pedido.
-- Histórico de status.
-- Painel operacional em `/admin/pedidos`.
-- Fluxos específicos para entrega e retirada.
-
-### Cupons e promoções
-
-- Cupom percentual.
-- Cupom de valor fixo.
-- Frete grátis.
-- Período de validade.
-- Valor mínimo do pedido.
-- Desconto máximo.
-- Limites globais e por cliente.
-- Restrição de primeira compra.
-- Validação e consumo dentro da transação do pedido.
-- Painel administrativo em `/admin/promocoes`.
-
-### WhatsApp
-
-- Número configurável por loja.
-- Ativação ou desativação da integração.
-- Modelo de mensagem personalizável.
-- Link oficial `wa.me`.
-- Resumo persistido do pedido.
-- Botão após a confirmação do checkout.
-- Painel administrativo em `/admin/whatsapp`.
-
-O MenuCommerce não armazena sessões pessoais do WhatsApp, não controla o WhatsApp Web e não envia mensagens automaticamente. O usuário confirma manualmente o envio.
-
-## Segurança implementada
-
-- Senhas protegidas com Argon2.
-- Rotas administrativas protegidas por JWT.
-- JWT inclui `companyId` para isolamento multiempresa.
-- Expiração configurada por `JWT_EXPIRES_IN_SECONDS`.
-- Pedidos e configurações administrativas limitados à empresa autenticada.
-- Rastreamento público exige número do pedido e telefone.
-- Respostas públicas não expõem dados pessoais desnecessários.
-- Transições de status são validadas pelo Backend.
-- Numeração concorrente usa bloqueio transacional do PostgreSQL.
-- Cupons são revalidados e consumidos dentro da transação.
-- Tokens administrativos expirados são removidos do navegador após resposta `401`.
-- Valores recebidos do navegador nunca são tratados como fonte autoritativa.
-
-## Stack
-
-| Camada | Tecnologia |
-|---|---|
-| Monorepo | pnpm workspaces |
-| Frontend | Next.js 15, React 19, TypeScript |
-| API | NestJS 11, TypeScript |
-| ORM | Prisma 6 |
-| Banco principal | PostgreSQL 16 |
-| Autenticação | JWT, Passport e Argon2 |
-| Cache preparado | Redis 7 |
-| Documento preparado | MongoDB 4.4.29 no ambiente local sem AVX |
-| Infraestrutura | Docker Compose |
-| Documentação da API | Swagger/OpenAPI |
-
-### PostgreSQL, Redis e MongoDB
-
-Na `v0.6.0`, o PostgreSQL é a fonte autoritativa dos dados da aplicação.
-
-Redis e MongoDB estão provisionados na infraestrutura para evoluções futuras, mas o código atual não possui cliente MongoDB ou Redis ativo. Em computadores sem AVX, o ambiente local utiliza `mongo:4.4.29` por compatibilidade. Essa versão está fora de suporte e não deve ser exposta publicamente; em produção, utilize uma versão suportada em servidor compatível ou serviço gerenciado.
-
-## Estrutura principal
-
-```text
-menu-commerce-v0.6.0/
-├── apps/
-│   ├── api/
-│   │   ├── prisma/
-│   │   └── src/
-│   └── web/
-│       └── src/app/
-├── docs/
-├── docker-compose.yml
-├── package.json
-├── pnpm-lock.yaml
-└── pnpm-workspace.yaml
-```
-
-## Requisitos
-
-- Node.js 20 ou superior.
-- pnpm 10.13.1 ou compatível.
-- Docker e Docker Compose.
-- PostgreSQL 16 pelo Compose.
-- Redis 7 pelo Compose.
-- MongoDB 4.4.29 somente quando necessário no computador local sem AVX.
-
-## Configuração
-
-Copie o ambiente de exemplo:
+* [Node.js](https://nodejs.org/) 20 ou superior
+* [pnpm](https://pnpm.io/) 10.13.1 ou compatível
+* [Docker](https://docs.docker.com/get-docker/) e Docker Compose (PostgreSQL 16, Redis 7 e MongoDB)
 
 ```bash
+node --version && pnpm --version && docker compose version
+```
+
+### 🔧 Instalação
+
+Clone o repositório e copie o ambiente de exemplo:
+
+```bash
+git clone https://github.com/luisgazola/menu-commerce.git
+cd menu-commerce
 cp .env.example .env
 ```
 
-Variáveis essenciais:
-
-```env
-NODE_ENV=development
-API_PORT=3001
-WEB_PORT=3000
-DATABASE_URL=postgresql://menu:menu@127.0.0.1:5432/menu_commerce?schema=public
-JWT_SECRET=troque-por-uma-chave-grande-e-aleatoria
-JWT_EXPIRES_IN_SECONDS=86400
-NEXT_PUBLIC_API_URL=http://localhost:3001/api/v1
-NEXT_PUBLIC_STORE_SLUG=demo
-COMPOSE_PROJECT_NAME=menu-commerce-v010
-```
-
-O arquivo `.env` não deve ser versionado.
-
-## Infraestrutura Docker
-
-Inicie os serviços:
+Suba os bancos de dados:
 
 ```bash
-sudo docker compose -p menu-commerce-v010 up -d postgres mongodb redis
+pnpm db:up
 ```
 
-Verifique:
-
-```bash
-sudo docker compose -p menu-commerce-v010 ps
-```
-
-Teste os serviços:
-
-```bash
-sudo docker exec menu-commerce-postgres \
-  pg_isready -U menu -d menu_commerce
-
-sudo docker exec menu-commerce-mongodb \
-  mongo \
-  --username menu \
-  --password menu \
-  --authenticationDatabase admin \
-  --quiet \
-  --eval 'db.adminCommand({ ping: 1 })'
-
-sudo docker exec menu-commerce-redis redis-cli ping
-```
-
-Nunca execute `docker compose down -v` em um ambiente com dados que precisam ser preservados.
-
-## Instalação
+Instale as dependências, gere o cliente Prisma e aplique as migrations versionadas:
 
 ```bash
 pnpm install
 pnpm api:prisma:generate
+pnpm --filter @menu-commerce/api exec prisma migrate deploy
 ```
 
-Aplique as migrations já versionadas:
-
-```bash
-cd apps/api
-pnpm exec prisma validate
-pnpm exec prisma migrate deploy
-cd ../..
-```
-
-Execute o seed de demonstração:
+Carregue os dados de demonstração e inicie em modo de desenvolvimento:
 
 ```bash
 pnpm api:seed
-```
-
-Compile:
-
-```bash
-pnpm build
-```
-
-Inicie em desenvolvimento:
-
-```bash
 pnpm dev
 ```
 
-## Criação segura de novas migrations
-
-Durante o desenvolvimento de uma alteração de schema, não aplique uma migration nova sem revisar seu SQL.
+Abra o cardápio em `http://localhost:3000` e o painel em `http://localhost:3000/admin` (login do seed: `admin@local.test` / `Admin@123456`, só para uso local). Para conferir a API:
 
 ```bash
-cd apps/api
-pnpm exec prisma migrate dev \
-  --create-only \
-  --name nome_da_migration
+curl http://localhost:3001/api/v1/health
+curl http://localhost:3001/api/v1/catalog/demo
 ```
 
-Revise `prisma/migrations/<data>_nome_da_migration/migration.sql`, confirme que não há operações destrutivas inesperadas e aplique:
-
-```bash
-pnpm exec prisma migrate deploy
-```
-
-Nunca aceite reset do banco quando houver dados que precisam ser preservados.
-
-## Acessos locais
+<details>
+<summary><strong>Endereços locais</strong></summary>
 
 | Recurso | Endereço |
-|---|---|
+| :--- | :--- |
 | Cardápio | `http://localhost:3000` |
 | Administração | `http://localhost:3000/admin` |
 | Pedidos | `http://localhost:3000/admin/pedidos` |
@@ -265,124 +97,86 @@ Nunca aceite reset do banco quando houver dados que precisam ser preservados.
 | API | `http://localhost:3001/api/v1` |
 | Swagger | `http://localhost:3001/docs` |
 
-Login local do seed:
+</details>
 
-```text
-E-mail: admin@local.test
-Senha: Admin@123456
-```
+## ⚙️ Executando os testes
 
-Essas credenciais são somente para desenvolvimento local.
-
-## Endpoints principais
-
-### Públicos
-
-```http
-GET  /api/v1/health
-GET  /api/v1/catalog/:storeSlug
-POST /api/v1/auth/login
-POST /api/v1/orders
-POST /api/v1/orders/track
-POST /api/v1/coupons/validate
-POST /api/v1/whatsapp/orders/message
-```
-
-O endpoint seguro do WhatsApp recebe:
-
-```json
-{
-  "orderNumber": "20260802-0001",
-  "phone": "12999999999"
-}
-```
-
-### Administrativos
-
-```http
-GET   /api/v1/auth/me
-GET   /api/v1/admin/orders
-PATCH /api/v1/admin/orders/:id/status
-GET   /api/v1/admin/coupons
-POST  /api/v1/admin/coupons
-GET   /api/v1/admin/promotions
-POST  /api/v1/admin/promotions
-GET   /api/v1/admin/stores/:storeId/whatsapp
-PATCH /api/v1/admin/stores/:storeId/whatsapp
-```
-
-Consulte o Swagger para a relação completa.
-
-## Variáveis do modelo de WhatsApp
-
-| Variável | Conteúdo |
-|---|---|
-| `{{orderNumber}}` | Número do pedido |
-| `{{customerName}}` | Nome do cliente |
-| `{{serviceType}}` | Entrega ou retirada |
-| `{{items}}` | Produtos, quantidades e adicionais |
-| `{{subtotal}}` | Subtotal do pedido |
-| `{{deliveryFee}}` | Taxa de entrega |
-| `{{discount}}` | Desconto aplicado |
-| `{{total}}` | Valor final |
-| `{{address}}` | Endereço de entrega ou indicação de retirada |
-| `{{notes}}` | Observações do pedido |
-
-Deixe o campo de modelo vazio para utilizar o modelo padrão da aplicação.
-
-## Validação mínima antes de commit ou release
+Os testes são executados em todos os pacotes do monorepo:
 
 ```bash
-pnpm install
-pnpm api:prisma:generate
+pnpm test
+```
 
-cd apps/api
-pnpm exec prisma validate
-pnpm exec prisma migrate status
-cd ../..
+> [!NOTE]
+> A API já tem o Jest configurado, mas ainda não há arquivos de teste; o pacote web ganhará testes numa próxima versão. Até lá, a validação mínima antes de cada release é a compilação completa e o roteiro manual abaixo.
 
+### 🔩 Analise os testes de ponta a ponta
+
+Valide o schema e o estado das migrations e compile tudo, para garantir que banco, API e frontend continuam coerentes entre si:
+
+```bash
+pnpm --filter @menu-commerce/api exec prisma validate
+pnpm --filter @menu-commerce/api exec prisma migrate status
 pnpm build
+```
+
+Em seguida, percorra o fluxo completo no navegador: login administrativo, catálogo e personalização, criação de pedido, rastreamento com telefone correto e incorreto, transições de status, cupons válidos e inválidos, link do WhatsApp e expiração do token.
+
+### ⌨️ E testes de estilo de codificação
+
+ESLint na API e `next lint` no frontend, para manter o padrão de código TypeScript; `git diff --check` evita espaços e finais de linha incorretos.
+
+```bash
+pnpm lint
 git diff --check
 ```
 
-Também teste manualmente:
+## 📦 Implantação
 
-- login administrativo;
-- catálogo e personalização;
-- criação de pedido;
-- rastreamento com telefone correto e incorreto;
-- transições de status;
-- cupons válidos e inválidos;
-- geração do link do WhatsApp;
-- expiração ou remoção do token administrativo.
+* Gere a build de produção com `pnpm build` e rode as migrations com `prisma migrate deploy` — **nunca** aceite reset do banco com dados que precisam ser preservados.
+* Troque `JWT_SECRET` por uma chave longa e aleatória e não versione o `.env`.
+* Use PostgreSQL gerenciado ou com backup (`pg_dump -Fc`) antes de cada migration.
+* O MongoDB 4.4 do ambiente local está fora de suporte: em produção, use uma versão suportada ou serviço gerenciado.
 
-## Backups
+Passo a passo de atualização em [`docs/`](docs/) (`UPGRADE_*.md`, `RELEASE_CHECKLIST_*.md` e `HARDENING_*.md`).
 
-Antes de migrations e releases, crie:
+## 🛠️ Construído com
 
-- backup SQL do PostgreSQL;
-- backup customizado com `pg_dump -Fc`;
-- arquivo SHA-256 dos backups;
-- Git bundle com todas as referências;
-- clone mirror do repositório remoto.
+* [Next.js 15](https://nextjs.org/) + [React 19](https://react.dev/) - Frontend do cardápio e do painel
+* [NestJS 11](https://nestjs.com/) - API REST com Swagger/OpenAPI
+* [Prisma 6](https://www.prisma.io/) - ORM e migrations
+* [PostgreSQL 16](https://www.postgresql.org/) - Banco de dados principal
+* [Passport](https://www.passportjs.org/) + JWT + [Argon2](https://github.com/ranisalt/node-argon2) - Autenticação
+* [Redis 7](https://redis.io/) e [MongoDB](https://www.mongodb.com/) - Provisionados para evoluções futuras
+* [pnpm workspaces](https://pnpm.io/workspaces) e [Docker Compose](https://docs.docker.com/compose/) - Monorepo e infraestrutura local
 
-Os comandos completos estão em `docs/UPGRADE_0.5_TO_0.6.md` e `docs/GIT_V0.6.0.md`.
+## 🖇️ Colaborando
 
-## Documentação
+Por favor, leia o [CONTRIBUTING.md](CONTRIBUTING.md) para obter detalhes sobre o nosso código de conduta e o processo para nos enviar pull requests. O projeto usa Conventional Commits, branches `feature/*`, `fix/*`, `hotfix/*` e `release/*`, e PRs de feature para `develop`.
 
-- `docs/SCOPE_V0.6.0.md` — escopo funcional.
-- `docs/HARDENING_V0.6.0.md` — segurança e correções.
-- `docs/UPGRADE_0.5_TO_0.6.md` — atualização e migration.
-- `docs/GIT_V0.6.0.md` — branches, Pull Requests, tag e release.
-- `docs/RELEASE_CHECKLIST_V0.6.0.md` — validação final.
+## 📌 Versão
 
-## Convenções
+Nós usamos [SemVer](https://semver.org/lang/pt-BR/) para controle de versão. Para as versões disponíveis, observe as [tags neste repositório](https://github.com/luisgazola/menu-commerce/tags) e o [CHANGELOG](CHANGELOG.md) (formato Keep a Changelog).
 
-- Versionamento Semântico.
-- Changelog no formato Keep a Changelog.
-- Conventional Commits.
-- Branches `feature/*`, `fix/*`, `hotfix/*` e `release/*`.
-- Pull Request de feature para `develop`.
-- Pull Request de release para `main`.
-- Tags anotadas no formato `vMAJOR.MINOR.PATCH`.
-- Migrations sempre versionadas e revisadas antes da aplicação.
+## ✒️ Autores
+
+* **Luís Fernando Gazola** - *Criação e manutenção* - [luisgazola](https://github.com/luisgazola)
+
+Você também pode ver a lista de todos os [colaboradores](https://github.com/luisgazola/menu-commerce/graphs/contributors) que participaram deste projeto.
+
+## 📄 Licença
+
+Este projeto está sob a licença MIT - veja o arquivo [LICENSE](LICENSE) para detalhes.
+
+## 🎁 Expressões de gratidão
+
+* Deixe uma ⭐ no repositório;
+* Conte a outras pessoas sobre este projeto 📢;
+* Indique para uma lanchonete que ainda anota pedido no papel 🍔;
+* Um agradecimento publicamente 🫂.
+
+---
+
+<p align="center">
+  ⌨️ com ❤️ por <a href="https://github.com/luisgazola">Luís Fernando Gazola</a> 😊
+</p>
