@@ -1,5 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, RecordStatus } from '@prisma/client';
+import { JwtPayload } from '../auth/jwt-payload.interface';
+import { requireCompany } from '../auth/require-company';
 import { PrismaService } from '../database/prisma.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { CreateOptionGroupDto } from './dto/create-option-group.dto';
@@ -34,32 +36,98 @@ export class CatalogService {
     return { store, categories: categories.filter((category) => category.products.length > 0 || !search) };
   }
 
-  listCategories(storeId: string) { return this.prisma.category.findMany({ where: { storeId }, orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }] }); }
+  listCategories(user: JwtPayload, storeId: string) {
+    return this.withStore(user, storeId, () =>
+      this.prisma.category.findMany({ where: { storeId }, orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }] })
+    );
+  }
 
-  async createCategory(dto: CreateCategoryDto) {
+  async createCategory(user: JwtPayload, dto: CreateCategoryDto) {
+    await this.requireStore(user, dto.storeId);
     const slug = slugify(dto.name);
     try { return await this.prisma.category.create({ data: { ...dto, slug } }); }
     catch (error) { if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new ConflictException('Categoria já cadastrada.'); throw error; }
   }
 
-  updateCategory(id: string, dto: UpdateCategoryDto) { return this.prisma.category.update({ where: { id }, data: { ...dto, ...(dto.name ? { slug: slugify(dto.name) } : {}) } }); }
-  deactivateCategory(id: string) { return this.prisma.category.update({ where: { id }, data: { status: RecordStatus.INACTIVE } }); }
+  async updateCategory(user: JwtPayload, id: string, dto: UpdateCategoryDto) {
+    await this.requireCategory(user, id);
+    if (dto.storeId) await this.requireStore(user, dto.storeId);
+    return this.prisma.category.update({ where: { id }, data: { ...dto, ...(dto.name ? { slug: slugify(dto.name) } : {}) } });
+  }
 
-  listProducts(storeId: string) { return this.prisma.product.findMany({ where: { storeId }, orderBy: { name: 'asc' }, include: { category: true, optionGroups: { include: { items: true } } } }); }
+  async deactivateCategory(user: JwtPayload, id: string) {
+    await this.requireCategory(user, id);
+    return this.prisma.category.update({ where: { id }, data: { status: RecordStatus.INACTIVE } });
+  }
 
-  async createProduct(dto: CreateProductDto) {
+  listProducts(user: JwtPayload, storeId: string) {
+    return this.withStore(user, storeId, () =>
+      this.prisma.product.findMany({ where: { storeId }, orderBy: { name: 'asc' }, include: { category: true, optionGroups: { include: { items: true } } } })
+    );
+  }
+
+  async createProduct(user: JwtPayload, dto: CreateProductDto) {
+    await this.requireStore(user, dto.storeId);
     const category = await this.prisma.category.findFirst({ where: { id: dto.categoryId, storeId: dto.storeId } });
     if (!category) throw new NotFoundException('Categoria inválida para esta loja.');
     const { price, promotionalPrice, ...rest } = dto;
     return this.prisma.product.create({ data: { ...rest, slug: slugify(dto.name), price: new Prisma.Decimal(price), promotionalPrice: promotionalPrice == null ? undefined : new Prisma.Decimal(promotionalPrice) } });
   }
 
-  updateProduct(id: string, dto: UpdateProductDto) {
+  async updateProduct(user: JwtPayload, id: string, dto: UpdateProductDto) {
+    const product = await this.requireProduct(user, id);
+    const targetStoreId = dto.storeId ?? product.storeId;
+    if (dto.storeId) await this.requireStore(user, dto.storeId);
+    if (dto.storeId || dto.categoryId) {
+      const category = await this.prisma.category.findFirst({ where: { id: dto.categoryId ?? product.categoryId, storeId: targetStoreId } });
+      if (!category) throw new NotFoundException('Categoria inválida para esta loja.');
+    }
     const { price, promotionalPrice, ...rest } = dto;
     return this.prisma.product.update({ where: { id }, data: { ...rest, ...(dto.name ? { slug: slugify(dto.name) } : {}), ...(price == null ? {} : { price: new Prisma.Decimal(price) }), ...(promotionalPrice === undefined ? {} : { promotionalPrice: promotionalPrice === null ? null : new Prisma.Decimal(promotionalPrice) }) } });
   }
 
-  deactivateProduct(id: string) { return this.prisma.product.update({ where: { id }, data: { status: RecordStatus.INACTIVE } }); }
-  createOptionGroup(productId: string, dto: CreateOptionGroupDto) { return this.prisma.productOptionGroup.create({ data: { productId, ...dto } }); }
-  createOptionItem(groupId: string, dto: CreateOptionItemDto) { return this.prisma.productOptionItem.create({ data: { groupId, name: dto.name, displayOrder: dto.displayOrder, additionalPrice: new Prisma.Decimal(dto.additionalPrice ?? 0) } }); }
+  async deactivateProduct(user: JwtPayload, id: string) {
+    await this.requireProduct(user, id);
+    return this.prisma.product.update({ where: { id }, data: { status: RecordStatus.INACTIVE } });
+  }
+
+  async createOptionGroup(user: JwtPayload, productId: string, dto: CreateOptionGroupDto) {
+    await this.requireProduct(user, productId);
+    return this.prisma.productOptionGroup.create({ data: { productId, ...dto } });
+  }
+
+  async createOptionItem(user: JwtPayload, groupId: string, dto: CreateOptionItemDto) {
+    const companyId = requireCompany(user);
+    const group = await this.prisma.productOptionGroup.findFirst({ where: { id: groupId, product: { store: { companyId } } } });
+    if (!group) throw new NotFoundException('Grupo de adicionais não encontrado.');
+    return this.prisma.productOptionItem.create({ data: { groupId, name: dto.name, displayOrder: dto.displayOrder, additionalPrice: new Prisma.Decimal(dto.additionalPrice ?? 0) } });
+  }
+
+  // Toda operação administrativa confere se o recurso pertence à empresa do usuário logado.
+  // Recursos de outra empresa respondem 404 para não revelar que existem.
+  private async withStore<T>(user: JwtPayload, storeId: string, run: () => Promise<T>): Promise<T> {
+    await this.requireStore(user, storeId);
+    return run();
+  }
+
+  private async requireStore(user: JwtPayload, storeId: string) {
+    const companyId = requireCompany(user);
+    const store = await this.prisma.store.findFirst({ where: { id: storeId, companyId } });
+    if (!store) throw new NotFoundException('Loja não encontrada.');
+    return store;
+  }
+
+  private async requireCategory(user: JwtPayload, id: string) {
+    const companyId = requireCompany(user);
+    const category = await this.prisma.category.findFirst({ where: { id, store: { companyId } } });
+    if (!category) throw new NotFoundException('Categoria não encontrada.');
+    return category;
+  }
+
+  private async requireProduct(user: JwtPayload, id: string) {
+    const companyId = requireCompany(user);
+    const product = await this.prisma.product.findFirst({ where: { id, store: { companyId } } });
+    if (!product) throw new NotFoundException('Produto não encontrado.');
+    return product;
+  }
 }

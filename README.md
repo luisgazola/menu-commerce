@@ -134,8 +134,11 @@ git diff --check
 ## 📦 Implantação
 
 * Gere a build de produção com `pnpm build` e rode as migrations com `prisma migrate deploy` — **nunca** aceite reset do banco com dados que precisam ser preservados.
-* Troque `JWT_SECRET` por uma chave longa e aleatória e não versione o `.env`.
-* Use PostgreSQL gerenciado ou com backup (`pg_dump -Fc`) antes de cada migration.
+* Troque `JWT_SECRET` por uma chave longa e aleatória (`openssl rand -hex 32`) e não versione o `.env`. Com `NODE_ENV=production`, a API se recusa a subir com o valor de exemplo.
+* Rode o seed em produção só com `ADMIN_PASSWORD` próprio (12+ caracteres).
+* Atrás de proxy reverso, defina `TRUST_PROXY=1` para o limite de tentativas de login usar o IP real do cliente.
+* O Swagger (`/docs`) fica desligado em produção; ligue com `SWAGGER_ENABLED=true` só se precisar.
+* Backup: `scripts/backup-db.sh` gera um dump verificado em `backups/` e apaga os com mais de 14 dias (`BACKUP_RETENTION_DAYS`). Agende no cron (ex.: `0 3 * * *`) e rode antes de cada migration. Para restaurar: `scripts/backup-db.sh --restore ARQUIVO.dump`. Guarde uma cópia fora do servidor.
 * O MongoDB 4.4 do ambiente local está fora de suporte: em produção, use uma versão suportada ou serviço gerenciado.
 
 Passo a passo de atualização em [`docs/`](docs/) (`UPGRADE_*.md`, `RELEASE_CHECKLIST_*.md` e `HARDENING_*.md`).

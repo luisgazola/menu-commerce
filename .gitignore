@@ -13,3 +13,7 @@ apps/api/prisma/dev.db
 
 # Backups locais de documentação
 .docs-backup-*
+
+# Backups do banco (scripts/backup-db.sh)
+backups/
+*.dump

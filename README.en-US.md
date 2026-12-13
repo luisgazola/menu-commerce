@@ -134,8 +134,11 @@ git diff --check
 ## 📦 Deployment
 
 * Build for production with `pnpm build` and run migrations with `prisma migrate deploy` — **never** accept a database reset when data must be preserved.
-* Replace `JWT_SECRET` with a long random key and never commit `.env`.
-* Use a managed or backed-up PostgreSQL (`pg_dump -Fc`) before each migration.
+* Replace `JWT_SECRET` with a long random key (`openssl rand -hex 32`) and never commit `.env`. With `NODE_ENV=production`, the API refuses to start with the example value.
+* Only run the seed in production with your own `ADMIN_PASSWORD` (12+ characters).
+* Behind a reverse proxy, set `TRUST_PROXY=1` so the login attempt limit sees the real client IP.
+* Swagger (`/docs`) is off in production; enable it with `SWAGGER_ENABLED=true` only if needed.
+* Backup: `scripts/backup-db.sh` writes a verified dump to `backups/` and deletes ones older than 14 days (`BACKUP_RETENTION_DAYS`). Schedule it with cron (e.g. `0 3 * * *`) and run it before each migration. To restore: `scripts/backup-db.sh --restore FILE.dump`. Keep a copy off the server.
 * The MongoDB 4.4 used locally is out of support: in production, use a supported version or a managed service.
 
 Step-by-step upgrade notes in [`docs/`](docs/) (`UPGRADE_*.md`, `RELEASE_CHECKLIST_*.md` and `HARDENING_*.md`).

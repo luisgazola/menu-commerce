@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -12,6 +13,7 @@ import { WhatsappService } from './whatsapp.service';
 export class WhatsappController {
   constructor(private readonly service: WhatsappService) {}
 
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('whatsapp/orders/message')
   buildMessage(@Body() dto: BuildOrderWhatsappDto) {
     return this.service.buildOrderMessage(dto);
