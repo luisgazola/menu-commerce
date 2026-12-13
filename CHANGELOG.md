@@ -4,6 +4,22 @@ Todas as mudanças relevantes do MenuCommerce são registradas neste arquivo.
 
 O formato segue **Keep a Changelog** e o projeto adota **Versionamento Semântico (SemVer)**.
 
+## [Não lançado]
+
+### Segurança
+
+- **Isolamento de dados entre empresas:** as rotas administrativas de catálogo (categorias, produtos, grupos e itens de adicionais) e de lojas agora conferem se o recurso pertence à empresa do usuário logado. Antes, qualquer usuário autenticado podia ler e alterar o catálogo de outra empresa trocando o ID na URL. Recursos de outra empresa respondem 404.
+- `GET /admin/stores` lista só as lojas da própria empresa; `POST /admin/stores` cria a loja na empresa do usuário (o `companyId` do corpo é ignorado).
+- `GET /company` devolve a empresa do usuário (antes devolvia a primeira do banco); `POST /company` só é permitido para quem ainda não tem empresa e vincula o usuário a ela.
+- Limite de tentativas por IP: 5 por minuto no login, 20 por minuto em pedidos, rastreio, validação de cupom e mensagem de WhatsApp públicos, 120 por minuto no geral (`@nestjs/throttler`). Nova variável `TRUST_PROXY` para uso atrás de proxy reverso.
+- Cabeçalhos de segurança HTTP com `helmet` (CSP ativa em produção).
+- Swagger (`/docs`) desligado em produção, salvo `SWAGGER_ENABLED=true`.
+- A API recusa subir em produção com `JWT_SECRET` de exemplo ou com menos de 32 caracteres; o seed recusa a senha de admin padrão em produção.
+
+### Adicionado
+
+- `scripts/backup-db.sh`: backup do PostgreSQL com verificação do arquivo, retenção configurável e restauração com confirmação.
+
 ## [0.6.0] - 2026-08-02
 
 ### Adicionado

@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -13,11 +14,13 @@ import { OrdersService } from './orders.service';
 export class OrdersController {
   constructor(private readonly service: OrdersService) {}
 
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post()
   create(@Body() dto: CreateOrderDto) {
     return this.service.create(dto);
   }
 
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('track')
   track(@Body() dto: TrackOrderDto) {
     return this.service.track(dto);

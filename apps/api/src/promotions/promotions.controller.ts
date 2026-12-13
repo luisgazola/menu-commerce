@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -13,6 +14,7 @@ import { PromotionsService } from './promotions.service';
 export class CouponsController {
   constructor(private readonly service: PromotionsService) {}
 
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('validate')
   validate(@Body() dto: ValidateCouponDto) {
     return this.service.validateCoupon(dto);

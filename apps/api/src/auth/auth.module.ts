@@ -16,8 +16,13 @@ import { JwtStrategy } from './jwt.strategy';
         if (!Number.isInteger(expiresIn) || expiresIn <= 0) {
           throw new Error('JWT_EXPIRES_IN_SECONDS deve ser um número inteiro positivo.');
         }
+        const secret = config.getOrThrow<string>('JWT_SECRET');
+        // Em produção, recusa subir com o segredo de exemplo ou curto demais (fácil de adivinhar/forjar tokens).
+        if (config.get<string>('NODE_ENV') === 'production' && (secret.length < 32 || secret.startsWith('troque-'))) {
+          throw new Error('JWT_SECRET deve ter pelo menos 32 caracteres aleatórios em produção (gere com: openssl rand -hex 32).');
+        }
         return {
-          secret: config.getOrThrow<string>('JWT_SECRET'),
+          secret,
           signOptions: { expiresIn }
         };
       }

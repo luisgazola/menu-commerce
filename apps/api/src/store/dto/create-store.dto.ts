@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString, IsUrl, MaxLength } from 'class-validator';
 export class CreateStoreDto {
-  @ApiProperty() @IsString() companyId!: string;
+  @ApiPropertyOptional({ deprecated: true, description: 'Ignorado: a loja é criada na empresa do usuário logado.' }) @IsOptional() @IsString() companyId?: string;
   @ApiProperty({ example: 'MenuCommerce Demo' }) @IsString() @MaxLength(100) name!: string;
   @ApiProperty({ example: 'demo' }) @IsString() @MaxLength(80) slug!: string;
   @ApiPropertyOptional() @IsOptional() @IsString() description?: string;
